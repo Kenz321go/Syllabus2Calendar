@@ -525,12 +525,16 @@ export default function Home() {
     (async () => {
       if (await db.semesters.count() === 0) {
         const name = 'Fall 2026';
-        await db.semesters.add({ name, startDate: '2026-08-31', createdAt: Date.now() });
+        await db.semesters.add({ name, startDate: '2026-08-17', createdAt: Date.now() });
         setSemesterName(name);
         localStorage.setItem('syllabus2cal-semester', name);
       } else {
         const saved = localStorage.getItem('syllabus2cal-semester');
         const all = await db.semesters.toArray();
+        const fall2026 = all.find((s) => s.name === 'Fall 2026');
+        if (fall2026?.id && fall2026.startDate === '2026-08-31') {
+          await db.semesters.update(fall2026.id, { startDate: '2026-08-17' });
+        }
         setSemesterName(saved && all.some((s) => s.name === saved) ? saved : all[0].name);
       }
     })();

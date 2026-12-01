@@ -3,15 +3,15 @@ import { resolveDate as resolve } from '../../../lib/date';
 
 describe('resolve', () => {
   it('uses an explicit high-confidence date', () => {
-    expect(resolve({ title: 'Midterm', type: 'exam', date: '2026-10-12', week: null, weekday: null, time: null, weight: 20, source: 'Midterm October 12', confidence: 'high' }, '2026-08-31')).toEqual({ date: '2026-10-12', review: false });
+    expect(resolve({ title: 'Midterm', type: 'exam', date: '2026-10-12', week: null, weekday: null, time: null, weight: 20, source: 'Midterm October 12', confidence: 'high' }, '2026-08-17')).toEqual({ date: '2026-10-12', review: false });
   });
 
   it('converts Week N, weekday to a real date', () => {
-    expect(resolve({ title: 'Exam', type: 'exam', date: null, week: 9, weekday: 5, time: null, weight: null, source: 'Week 9 Friday', confidence: 'medium' }, '2026-08-31')).toEqual({ date: '2026-10-30', review: true });
+    expect(resolve({ title: 'Exam', type: 'exam', date: null, week: 9, weekday: 5, time: null, weight: null, source: 'Week 9 Friday', confidence: 'medium' }, '2026-08-17')).toEqual({ date: '2026-10-16', review: true });
   });
 
   it('requires review when no date can be resolved', () => {
-    expect(resolve({ title: 'Project', type: 'project', date: null, week: null, weekday: null, time: null, weight: null, source: 'End of semester', confidence: 'low' }, '2026-08-31')).toEqual({ date: null, review: true });
+    expect(resolve({ title: 'Project', type: 'project', date: null, week: null, weekday: null, time: null, weight: null, source: 'End of semester', confidence: 'low' }, '2026-08-17')).toEqual({ date: null, review: true });
   });
 });
 
@@ -26,7 +26,7 @@ const PDF_BYTES = '%PDF-1.4\n1 0 obj << >> endobj\n%%EOF\n';
 let ipCounter = 0;
 
 // Class days default to Tuesday (2) and Thursday (4); pass null to omit a field.
-function upload({ body = PDF_BYTES, type = 'application/pdf', start = '2026-08-31', name = 'syllabus.pdf', day1 = '2' as string | null, day2 = '4' as string | null } = {}) {
+function upload({ body = PDF_BYTES, type = 'application/pdf', start = '2026-08-17', name = 'syllabus.pdf', day1 = '2' as string | null, day2 = '4' as string | null } = {}) {
   const fd = new FormData();
   fd.append('file', new File([body], name, { type }));
   fd.append('start', start);
@@ -102,7 +102,7 @@ describe('POST /api/extract', () => {
     expect(res.status).toBe(200);
     const data = await res.json();
     expect(data.course).toBe('syllabus'); // from the file name, not Gemini
-    expect(data.events.map((e: { date: string; needsReview: boolean }) => [e.date, e.needsReview])).toEqual([['2026-10-12', false], ['2026-09-16', true]]);
+    expect(data.events.map((e: { date: string; needsReview: boolean }) => [e.date, e.needsReview])).toEqual([['2026-10-12', false], ['2026-09-02', true]]);
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe(`https://generativelanguage.googleapis.com/v1beta/models/${FAKE_MODEL}:generateContent`);
     expect(init.headers['x-goog-api-key']).toBe(FAKE_KEY);
@@ -182,7 +182,7 @@ describe('POST /api/extract forgiving event parsing', () => {
     const { events } = await res.json();
     expect(events).toHaveLength(4);
     expect(events[0]).toMatchObject({ title: 'Midterm', date: '2026-10-12', time: '14:00', weight: 25, needsReview: false });
-    expect(events[1]).toMatchObject({ title: 'Quiz 1', type: 'quiz', date: '2026-09-16', time: null, weight: null, source: '', needsReview: true });
+    expect(events[1]).toMatchObject({ title: 'Quiz 1', type: 'quiz', date: '2026-09-02', time: null, weight: null, source: '', needsReview: true });
     expect(events[2]).toMatchObject({ title: 'Lab report', type: 'other', date: null, time: null, source: '', needsReview: true });
     expect(events[3]).toMatchObject({ title: 'Untitled event', type: 'exam', date: '2026-12-10', needsReview: true });
   });
@@ -277,15 +277,15 @@ describe('POST /api/extract class days and course name', () => {
       row('30', 'Present the final strategy'), // numeric string is coerced
       { title: 'Midterm Exam', type: 'exam', date: null, session: null, week: null, weekday: null, time: null, weight: 30, source: 'Midterm 30%', confidence: 'medium' },
     ] })));
-    const res = await POST(upload({ start: '2026-08-31', day1: '2', day2: '4' })); // Mon start; Tue/Thu classes
+    const res = await POST(upload({ start: '2026-08-17', day1: '2', day2: '4' })); // Mon start; Tue/Thu classes
     expect(res.status).toBe(200);
     const { events } = await res.json();
     expect(events.map((e: { title: string; date: string | null; needsReview: boolean; weight: number | null }) => [e.title, e.date, e.needsReview, e.weight])).toEqual([
-      ['Explain the course structure', '2026-09-01', true, null], // week 1 Tue
-      ['Describe the market', '2026-09-03', true, null],          // week 1 Thu
-      ['Compare strategies', '2026-09-08', true, null],           // week 2 Tue
-      ['Analyse competitive forces', '2026-10-22', true, null],   // week 8 Thu
-      ['Present the final strategy', '2026-12-10', true, null],   // week 15 Thu
+      ['Explain the course structure', '2026-08-18', true, null], // week 1 Tue
+      ['Describe the market', '2026-08-20', true, null],          // week 1 Thu
+      ['Compare strategies', '2026-08-25', true, null],           // week 2 Tue
+      ['Analyse competitive forces', '2026-10-08', true, null],   // week 8 Thu
+      ['Present the final strategy', '2026-11-26', true, null],   // week 15 Thu
       ['Midterm Exam', null, true, 30],                           // weight kept; no date stated
     ]);
   });
@@ -293,7 +293,7 @@ describe('POST /api/extract class days and course name', () => {
   it('uses a different pair of days when chosen (Mon/Wed)', async () => {
     fetchMock.mockResolvedValue(geminiText(JSON.stringify({ events: [row(1, 'A'), row(2, 'B'), row(3, 'C')] })));
     const res = await POST(upload({ day1: '1', day2: '3' }));
-    expect((await res.json()).events.map((e: { date: string }) => e.date)).toEqual(['2026-08-31', '2026-09-02', '2026-09-07']);
+    expect((await res.json()).events.map((e: { date: string }) => e.date)).toEqual(['2026-08-17', '2026-08-19', '2026-08-24']);
   });
 
   it.each([
