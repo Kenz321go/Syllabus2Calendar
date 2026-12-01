@@ -28,7 +28,7 @@ Syllabus2Calendar combines syllabus-derived course events, personal tasks, and b
 
 ### Semester
 
-The semester selector scopes scans and calendar data. The first time the app is opened with an empty database, it creates a default **Fall 2026** semester with a start date of **August 31, 2026**. Change the selected semester's start date in the semester bar before scanning if it is different. You can also add additional semesters.
+The semester selector scopes scans and calendar data. The first time the app is opened with an empty database, it creates a default **Fall 2026** semester with a start date of **August 17, 2026**. Change the selected semester's start date in the semester bar before scanning if it is different. You can also add additional semesters.
 
 The semester start date is used to infer dates from session/week references and to supply a year when the syllabus prints a date without one. Changing the start date affects new scans only; already stored events are not recalculated automatically.
 
